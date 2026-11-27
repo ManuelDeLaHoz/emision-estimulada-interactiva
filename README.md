@@ -17,8 +17,14 @@ Simulador web interactivo para enseñar la física de los dispositivos optoelect
 - **Inversión de población:** un indicador se enciende cuando N₂ > N₁, y el gráfico sombrea en verde esos intervalos.
 - **Cavidad láser:** espejos con reflectividad ajustable (izquierdo 100 %, derecho variable). Los fotones que viajan a lo largo del eje rebotan y se amplifican. Por debajo del umbral casi no hay haz de salida; por encima, la emisión estimulada domina.
 - **Gráfico de poblaciones** N₁, N₂ y N₃, y número de fotones de señal, durante los últimos 30 s.
+- **Efectos de sonido (opcionales):** se sintetizan con la Web Audio API, sin archivos de audio.
+  - Cada proceso tiene su sonido: un *blip* al absorber el bombeo, un golpecito grave en la relajación térmica, un *ping* en la emisión espontánea, dos *pings* gemelos en la estimulada y un zumbido grave en la falla no radiativa.
+  - Con la cavidad encendida suena un tono continuo cuyo volumen sigue al haz de salida, así que el umbral láser también se escucha.
+  - En el medio activo los sonidos van en estéreo según la posición del átomo, con menor volumen y un límite de cuántos suenan por segundo.
 - **Controles de clase:** pausa, reinicio, velocidad de simulación y atajos de teclado.
-- **Adaptable:** funciona en computador, proyector, tablet y celular.
+- **Diseño adaptable, con los controles siempre a mano:**
+  - En computador, proyector o tablet en horizontal, la app ocupa exactamente la ventana, sin desplazamiento: paneles, gráfico, cálculos, parámetros y barra de botones a la vista a la vez.
+  - En celular o tablet en vertical, el contenido se desplaza, pero la barra de botones queda fija al pie de la pantalla.
 - **Sin dependencias:** es un único archivo `index.html` con HTML, CSS y JavaScript puros.
 
 ## Cómo usarlo
@@ -44,11 +50,12 @@ python -m http.server 8000   # y visita http://localhost:8000
 
 | Control | Atajo | Qué hace |
 |---|---|---|
-| ⚡ Inyección constante | `P` | Bombeo continuo con la intensidad elegida |
-| 🔥 Fallas térmicas (R<sub>nr</sub>) | `T` | Activa la recombinación no radiativa (modelo real) |
-| 🪞 Cavidad láser | `C` | Coloca los espejos de la cavidad óptica |
-| 1. Fotón único (bombeo) | `1` | Dispara fotones de bombeo (E₁ → E₃) |
-| 2. Fotón semilla (estimulador) | `2` | Dispara un fotón de señal a lo largo del eje óptico |
+| ⚡ Inyección | `P` | Bombeo continuo con la intensidad elegida |
+| 🔥 Fallas R<sub>nr</sub> | `T` | Activa la recombinación no radiativa (modelo real) |
+| 🪞 Cavidad | `C` | Coloca los espejos de la cavidad óptica |
+| 🔵 Fotón de bombeo | `1` | Dispara fotones de bombeo (E₁ → E₃) |
+| 🟢 Fotón semilla | `2` | Dispara un fotón de señal a lo largo del eje óptico |
+| 🔇/🔊 Sonido | `M` | Activa o desactiva los efectos de sonido (parte apagado) |
 | ⏸ Pausa / ▶ Reanudar | `Espacio` | Congela la simulación |
 | ↺ Reiniciar | `R` | Devuelve todos los átomos a E₁ y borra las estadísticas |
 
@@ -59,10 +66,13 @@ python -m http.server 8000   # y visita http://localhost:8000
 | Vida radiativa τ<sub>r</sub> | 0,5 – 5 s | 2 s |
 | Vida no radiativa τ<sub>nr</sub> | 0,5 – 20 s | 6 s (η = 75 %) |
 | Reflectividad del espejo de salida | 50 – 99 % | 80 % |
+| Volumen | 0 – 100 % | 60 % |
+
+> **Nota sobre el sonido:** los navegadores solo permiten reproducir audio después de un clic o una tecla, por eso el sonido parte apagado. En iPhone y iPad el audio web no suena con el interruptor de silencio activado.
 
 ## Guía sugerida para la clase
 
-1. **Modelo ideal.** Con las fallas apagadas, dispara un *Fotón único* y sigue el ciclo E₁ → E₃ → E₂ → E₁. Luego dispara un *Fotón semilla* mientras el átomo está en E₂ para ver la emisión estimulada.
+1. **Modelo ideal.** Con las fallas apagadas, dispara un *Fotón de bombeo* y sigue el ciclo E₁ → E₃ → E₂ → E₁. Luego dispara un *Fotón semilla* mientras el átomo está en E₂ para ver la emisión estimulada.
 2. **Modelo real.** Enciende las *Fallas térmicas* y compara la η medida con la teórica. Mueve τ<sub>r</sub> y τ<sub>nr</sub> para ver cómo cambia.
 3. **Inversión de población.** Activa la *Inyección constante* y sube el bombeo hasta que N₂ supere a N₁.
 4. **Umbral láser.** Enciende la *Cavidad*. Compara el haz de salida y la tasa de emisión estimulada por debajo y por encima del umbral. Baja la reflectividad del espejo para subir el umbral.
