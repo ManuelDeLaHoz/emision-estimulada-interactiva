@@ -3,419 +3,873 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulador Láser: Modelo Ideal vs Real</title>
+    <title>Simulador Láser: Emisión Estimulada Interactiva</title>
+    <meta name="description" content="Simulador interactivo de un sistema láser de tres niveles: absorción, emisión espontánea y estimulada, recombinación no radiativa, inversión de población y umbral láser.">
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #e0e0e0; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 20px; }
-        h1 { color: #fff; margin-bottom: 5px; text-align: center; }
-        .subtitle { color: #aaa; margin-bottom: 20px; text-align: center; max-width: 900px; }
-        
-        .layout { display: flex; gap: 20px; width: 100%; max-width: 1250px; justify-content: center; flex-wrap: wrap; }
-        
-        .panel { background-color: #1a1a1a; border: 2px solid #444; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 8px 30px rgba(0,0,0,0.6); }
-        .panel-title { font-size: 1.2em; font-weight: bold; margin-bottom: 10px; color: #fff; }
-        
-        .canvas-container { position: relative; background-color: #0d0d0d; border-radius: 8px; border: 1px solid #333; overflow: hidden; transition: border-color 0.3s, box-shadow 0.3s; }
-        .canvas-container.slow-mo { border-color: #ef4444; box-shadow: 0 0 25px rgba(239, 68, 68, 0.6); }
-        canvas { display: block; }
-        
-        .controls-wrapper { display: flex; justify-content: space-between; width: 100%; max-width: 1250px; margin-top: 20px; align-items: center; }
-        .controls-group { display: flex; gap: 15px; align-items: center; }
-        
-        button { color: white; border: none; padding: 12px 20px; font-size: 1em; border-radius: 8px; cursor: pointer; font-weight: bold; transition: all 0.2s; }
-        button:active { transform: scale(0.95); }
-        
-        .btn-pump { background-color: #3b82f6; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3); border: 2px solid transparent; }
-        .btn-pump:hover { background-color: #2563eb; }
-        .btn-pump-toggle { background-color: #1e40af; border: 2px solid #3b82f6; }
-        .btn-pump-toggle.active { background-color: #1e3a8a; border: 2px solid #60a5fa; box-shadow: 0 0 15px rgba(59, 130, 246, 0.8); }
-        
-        .btn-stim { background-color: #10b981; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); }
-        .btn-stim:hover { background-color: #059669; }
-        
-        /* Botón de control de fallas térmicas */
-        .btn-heat { background-color: #ef4444; border: 2px solid #f87171; box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
-        .btn-heat:hover { background-color: #dc2626; }
-        .btn-heat.off { background-color: #444; border: 2px solid #666; box-shadow: none; color: #aaa; }
+        :root {
+            --bg: #121212; --panel: #1a1a1a; --panel-2: #2a2a2a; --border: #444; --text: #e0e0e0; --muted: #aaa;
+            --pump: #3b82f6; --signal: #10b981; --heat: #f59e0b; --fail: #ef4444;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; margin: 0; padding: 20px; }
+        h1 { color: #fff; margin: 0 0 5px; text-align: center; font-size: clamp(1.4em, 3vw, 2em); }
+        .subtitle { color: var(--muted); margin-bottom: 12px; text-align: center; max-width: 900px; }
+        .wrap { width: 100%; max-width: 1250px; }
 
-        .stats { display: flex; gap: 15px; font-weight: bold; font-size: 1em; margin-bottom: 10px; width: 100%; justify-content: space-around;}
-        .stat-e1 { color: #aaa; } .stat-e2 { color: #10b981; } .stat-e3 { color: #3b82f6; }
-        
-        .math-panel { background: #2a2a2a; border-radius: 8px; padding: 15px; margin-top: 15px; width: 100%; box-sizing: border-box; font-family: 'Courier New', Courier, monospace; }
-        .math-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 1.1em; }
-        .math-highlight { color: #10b981; font-weight: bold; }
-        .math-alert { color: #ef4444; font-weight: bold; }
-        .math-heat { color: #f59e0b; font-weight: bold; }
-        
-        #status-text { font-size: 1.1em; font-weight: bold; color: #aaa; min-height: 30px; margin-bottom: 10px; text-align: center;}
+        /* Leyenda */
+        .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; font-size: 0.9em; color: var(--muted); margin-bottom: 12px; }
+        .legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+        .wave { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+
+        /* Guía */
+        details.guide { background: var(--panel); border: 1px solid #333; border-radius: 10px; padding: 10px 16px; margin-bottom: 16px; }
+        details.guide summary { cursor: pointer; font-weight: bold; color: #fff; }
+        details.guide ol { margin: 10px 0 4px; padding-left: 22px; line-height: 1.55; }
+        details.guide kbd, .hint kbd { background: #333; border: 1px solid #555; border-radius: 4px; padding: 0 5px; font-size: 0.85em; }
+
+        .layout { display: flex; gap: 20px; width: 100%; flex-wrap: wrap; }
+        .panel { background-color: var(--panel); border: 2px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 8px 30px rgba(0,0,0,0.6); flex: 1 1 420px; min-width: 0; }
+        .panel-title { font-size: 1.2em; font-weight: bold; margin-bottom: 10px; color: #fff; }
+
+        .canvas-container { position: relative; background-color: #0d0d0d; border-radius: 8px; border: 1px solid #333; overflow: hidden; transition: border-color 0.3s, box-shadow 0.3s; width: 100%; }
+        .canvas-container.slow-mo { border-color: var(--fail); box-shadow: 0 0 25px rgba(239, 68, 68, 0.6); }
+        canvas { display: block; width: 100%; height: auto; }
+
+        .stats { display: flex; gap: 10px; font-weight: bold; margin-bottom: 10px; width: 100%; justify-content: space-around; flex-wrap: wrap; align-items: center; }
+        .stat-e1 { color: var(--muted); } .stat-e2 { color: var(--signal); } .stat-e3 { color: var(--pump); }
+        .badge { font-size: 0.85em; padding: 3px 10px; border-radius: 999px; border: 1px solid #555; color: var(--muted); transition: all 0.3s; }
+        .badge.on { color: #fff; background: rgba(16,185,129,0.25); border-color: var(--signal); box-shadow: 0 0 12px rgba(16,185,129,0.5); }
+
+        .math-panel { background: var(--panel-2); border-radius: 8px; padding: 14px; margin-top: 14px; width: 100%; font-family: 'Courier New', Courier, monospace; }
+        .math-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 1em; }
+        .math-row.big { font-size: 1.15em; }
+        .math-row.sep { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
+        .math-highlight { color: var(--signal); font-weight: bold; }
+        .math-alert { color: var(--fail); font-weight: bold; }
+        .math-heat { color: var(--heat); font-weight: bold; }
+        .math-pump { color: var(--pump); font-weight: bold; }
+        .math-muted { color: var(--muted); font-size: 0.85em; }
+
+        #status-text { font-size: 1.05em; font-weight: bold; color: var(--muted); min-height: 30px; margin-bottom: 10px; text-align: center; }
+
+        .graph-panel { margin-top: 20px; }
+
+        /* Controles */
+        .controls-wrapper { display: flex; justify-content: space-between; width: 100%; margin-top: 20px; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .controls-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        button { color: white; border: 2px solid transparent; padding: 11px 16px; font-size: 0.95em; border-radius: 8px; cursor: pointer; font-weight: bold; transition: all 0.2s; font-family: inherit; }
+        button:active { transform: scale(0.95); }
+        button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        button .key { opacity: 0.6; font-weight: normal; font-size: 0.85em; margin-left: 4px; }
+
+        .btn-pump { background-color: var(--pump); box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3); }
+        .btn-pump:hover { background-color: #2563eb; }
+        .btn-stim { background-color: var(--signal); box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); }
+        .btn-stim:hover { background-color: #059669; }
+
+        .btn-toggle { background-color: #333; border-color: #555; color: #bbb; }
+        .btn-toggle:hover { background-color: #3a3a3a; }
+        .btn-toggle[aria-pressed="true"].t-pump { background-color: #1e3a8a; border-color: #60a5fa; color: #fff; box-shadow: 0 0 15px rgba(59, 130, 246, 0.8); }
+        .btn-toggle[aria-pressed="true"].t-heat { background-color: var(--fail); border-color: #f87171; color: #fff; box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
+        .btn-toggle[aria-pressed="true"].t-cavity { background-color: #6d28d9; border-color: #a78bfa; color: #fff; box-shadow: 0 0 12px rgba(139, 92, 246, 0.7); }
+        .btn-toggle[aria-pressed="true"].t-pause { background-color: #a16207; border-color: #facc15; color: #fff; }
+        .btn-neutral { background-color: #333; border-color: #555; }
+        .btn-neutral:hover { background-color: #444; }
+
+        /* Parámetros */
+        .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 22px; width: 100%; margin-top: 16px; background: var(--panel); border: 1px solid #333; border-radius: 10px; padding: 14px 18px; }
+        .param label { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 0.9em; color: #ccc; margin-bottom: 4px; }
+        .param output { font-family: 'Courier New', Courier, monospace; color: #fff; font-weight: bold; white-space: nowrap; }
+        .param:not(.disabled) .only-disabled { display: none; }
+        .param input[type=range] { width: 100%; accent-color: var(--signal); }
+        .param.disabled { opacity: 0.4; }
+        .param .note { font-size: 0.75em; color: #888; }
+        .param-check { display: flex; align-items: center; gap: 8px; font-size: 0.9em; color: #ccc; }
+
+        .hint { color: #888; font-size: 0.85em; text-align: center; margin-top: 14px; line-height: 1.6; }
+        footer { color: #666; font-size: 0.8em; margin-top: 18px; text-align: center; }
+        footer a { color: #888; }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .panel { padding: 12px; }
+            .controls-wrapper { justify-content: center; }
+            .controls-group { justify-content: center; }
+            button { padding: 10px 12px; font-size: 0.9em; }
+            button .key { display: none; }
+            .math-panel { font-size: 0.85em; padding: 10px; }
+        }
     </style>
 </head>
 <body>
 
+<div class="wrap">
     <h1>Simulador Láser: Modelo Ideal vs Real</h1>
-    <div class="subtitle">
-        Enseña primero el concepto básico apagando las fallas (Eficiencia 100%). Luego, enciende el realismo para mostrar las recombinaciones no-radiativas.
+    <div class="subtitle" style="margin-left:auto;margin-right:auto;">
+        Sistema de tres niveles de energía: absorción, relajación térmica, emisión espontánea y estimulada, recombinación no radiativa, inversión de población y umbral láser.
     </div>
 
+    <div class="legend" aria-label="Leyenda de colores">
+        <span><i class="wave" style="background:var(--pump)"></i> Fotón de bombeo</span>
+        <span><i class="wave" style="background:var(--signal)"></i> Fotón de señal (luz emitida)</span>
+        <span><i class="dot" style="background:#444;border:1px solid #666"></i> Átomo en E₁</span>
+        <span><i class="dot" style="background:var(--signal)"></i> Átomo en E₂</span>
+        <span><i class="dot" style="background:var(--pump)"></i> Átomo en E₃</span>
+        <span><i class="dot" style="background:var(--heat)"></i> Calor (fonones E₃→E₂)</span>
+        <span><i class="dot" style="background:var(--fail)"></i> Falla no radiativa (E₂→E₁)</span>
+    </div>
+
+    <details class="guide">
+        <summary>📘 Guía sugerida para la clase</summary>
+        <ol>
+            <li><b>Modelo ideal.</b> Con las fallas apagadas (η = 100 %), dispara un <i>Fotón único</i> y observa el ciclo E₁ → E₃ → E₂ → E₁ en el panel microscópico. Luego dispara un <i>Fotón semilla</i> mientras el átomo está en E₂ para ver la emisión estimulada (dos fotones idénticos).</li>
+            <li><b>Modelo real.</b> Enciende las <i>Fallas térmicas</i>. Parte de las recombinaciones E₂→E₁ ahora no emiten luz. Compara el η medido con el teórico η = τ<sub>nr</sub>/(τ<sub>r</sub>+τ<sub>nr</sub>) y mueve los deslizadores de τ.</li>
+            <li><b>Inversión de población.</b> Activa la <i>Inyección constante</i> y sube la intensidad de bombeo hasta que N₂ supere a N₁ (zona verde en el gráfico).</li>
+            <li><b>Umbral láser.</b> Enciende la <i>Cavidad</i>. Los fotones que viajan a lo largo del eje rebotan entre los espejos y se amplifican. Con poco bombeo no hay láser; por encima del umbral aparece un haz de salida intenso. Baja la reflectividad para subir el umbral.</li>
+        </ol>
+    </details>
+
     <div class="layout">
-        <div class="panel" style="flex: 1; min-width: 400px;">
-            <div class="panel-title">Microscópico (1 Átomo)</div>
-            <div id="status-text">Estado: Reposo en E₁</div>
-            <div class="canvas-container" id="micro-container" style="width: 450px; height: 300px;">
-                <canvas id="micro-canvas"></canvas>
+        <div class="panel">
+            <div class="panel-title">Microscópico (1 átomo)</div>
+            <div id="status-text" role="status" aria-live="polite">Estado: reposo en E₁</div>
+            <div class="canvas-container" id="micro-container">
+                <canvas id="micro-canvas" aria-label="Diagrama de niveles de energía de un átomo"></canvas>
             </div>
         </div>
 
-        <div class="panel" style="flex: 1; min-width: 450px;">
-            <div class="panel-title">Macroscópico (Medio Activo)</div>
+        <div class="panel">
+            <div class="panel-title">Macroscópico (medio activo)</div>
             <div class="stats">
-                <span class="stat-e1" id="countE1">E₁: 30</span>
-                <span class="stat-e3" id="countE3">E₃: 0</span>
-                <span class="stat-e2" id="countE2">E₂: 0</span>
+                <span class="stat-e1" id="countE1">N₁: 30</span>
+                <span class="stat-e3" id="countE3">N₃: 0</span>
+                <span class="stat-e2" id="countE2">N₂: 0</span>
+                <span class="badge" id="inversion-badge">Sin inversión</span>
             </div>
-            <div class="canvas-container" id="macro-container" style="width: 500px; height: 300px;">
-                <canvas id="macro-canvas"></canvas>
+            <div class="canvas-container" id="macro-container">
+                <canvas id="macro-canvas" aria-label="Medio activo con 30 átomos"></canvas>
             </div>
-            
-            <div class="math-panel">
-                <div class="math-row">
-                    <span>Tasa Radiativa (R<sub>rr</sub>):</span>
-                    <span id="valRrr" class="math-highlight">0 /s</span>
-                </div>
-                <div class="math-row">
-                    <span>Tasa No-Radiativa (R<sub>nr</sub>):</span>
-                    <span id="valRnr" class="math-alert">0 /s</span>
-                </div>
-                <div class="math-row" style="border-top: 1px solid #444; padding-top: 8px; margin-top: 8px;">
-                    <span>Calor Total Acumulado (Fonones):</span>
-                    <span id="valTotalHeat" class="math-heat">0</span>
-                </div>
-                <hr style="border-color: #444;">
-                <div class="math-row" style="font-size: 1.2em;">
-                    <span>Eficiencia Interna (&eta;<sub>int</sub>):</span>
-                    <span id="valEta">0 %</span>
-                </div>
+
+            <div class="math-panel" aria-live="off">
+                <div class="math-row"><span>Radiativa espontánea (R<sub>sp</sub>):</span><span id="valRsp" class="math-highlight">0.0 /s</span></div>
+                <div class="math-row"><span>Emisión estimulada (R<sub>st</sub>):</span><span id="valRst" class="math-highlight">0.0 /s</span></div>
+                <div class="math-row"><span>No radiativa (R<sub>nr</sub>):</span><span id="valRnr" class="math-alert">0.0 /s</span></div>
+                <div class="math-row"><span id="labelOut">Luz emitida:</span><span id="valOut" class="math-pump">0.0 /s</span></div>
+                <div class="math-row sep"><span>Calor acumulado (fonones):</span><span id="valTotalHeat" class="math-heat">0</span></div>
+                <div class="math-row"><span>Fotones de señal en el medio:</span><span id="valPhotons">0</span></div>
+                <hr style="border-color: var(--border);">
+                <div class="math-row big"><span>Eficiencia interna medida (&eta;<sub>int</sub>):</span><span id="valEta">— %</span></div>
+                <div class="math-row"><span>&eta;<sub>int</sub> teórica = τ<sub>nr</sub>/(τ<sub>r</sub>+τ<sub>nr</sub>):</span><span id="valEtaTh">100 %</span></div>
+                <div class="math-row math-muted"><span>Tasas promediadas en los últimos 3 s simulados</span><span id="valTauEff"></span></div>
             </div>
+        </div>
+    </div>
+
+    <div class="panel graph-panel">
+        <div class="panel-title">Poblaciones en el tiempo</div>
+        <div class="canvas-container">
+            <canvas id="graph-canvas" aria-label="Gráfico de N1, N2, N3 y fotones en el tiempo"></canvas>
         </div>
     </div>
 
     <div class="controls-wrapper">
         <div class="controls-group">
-            <button id="btn-toggle-pump" class="btn-pump-toggle" onclick="togglePump()">⚡ Inyección Constante [OFF]</button>
-            <button id="btn-toggle-heat" class="btn-heat off" onclick="toggleHeatLoss()">🔥 Fallas Térmicas (Rnr) [OFF]</button>
+            <button id="btn-toggle-pump" class="btn-toggle t-pump" aria-pressed="false">⚡ Inyección constante [OFF]<span class="key">(P)</span></button>
+            <button id="btn-toggle-heat" class="btn-toggle t-heat" aria-pressed="false">🔥 Fallas térmicas (R<sub>nr</sub>) [OFF]<span class="key">(T)</span></button>
+            <button id="btn-toggle-cavity" class="btn-toggle t-cavity" aria-pressed="false">🪞 Cavidad láser [OFF]<span class="key">(C)</span></button>
         </div>
         <div class="controls-group">
-            <button class="btn-pump" onclick="fireSinglePump()">1. Fotón Único (Bombeo)</button>
-            <button class="btn-stim" onclick="fireSingleStim()">2. Fotón Semilla (Estimulador)</button>
+            <button id="btn-pump" class="btn-pump">1. Fotón único (bombeo)<span class="key">(1)</span></button>
+            <button id="btn-stim" class="btn-stim">2. Fotón semilla (estimulador)<span class="key">(2)</span></button>
+        </div>
+        <div class="controls-group">
+            <button id="btn-pause" class="btn-toggle t-pause" aria-pressed="false">⏸ Pausa<span class="key">(Espacio)</span></button>
+            <button id="btn-reset" class="btn-neutral">↺ Reiniciar<span class="key">(R)</span></button>
         </div>
     </div>
 
-    <script>
-        const microCanvas = document.getElementById('micro-canvas'); const microCtx = microCanvas.getContext('2d');
-        const macroCanvas = document.getElementById('macro-canvas'); const macroCtx = macroCanvas.getContext('2d');
-        const statusText = document.getElementById('status-text');
-        const microContainer = document.getElementById('micro-container');
-        
+    <div class="params">
+        <div class="param">
+            <label for="sl-speed"><span>Velocidad de simulación</span> <output id="out-speed">1.00×</output></label>
+            <input type="range" id="sl-speed" min="0.25" max="3" step="0.05" value="1">
+        </div>
+        <div class="param">
+            <label for="sl-pump"><span>Intensidad de bombeo</span> <output id="out-pump">6 fot/s</output></label>
+            <input type="range" id="sl-pump" min="1" max="40" step="1" value="6">
+            <div class="note">Fotones de bombeo por segundo con la inyección constante</div>
+        </div>
+        <div class="param">
+            <label for="sl-taur"><span>Vida radiativa τ<sub>r</sub></span> <output id="out-taur">2.0 s</output></label>
+            <input type="range" id="sl-taur" min="0.5" max="5" step="0.1" value="2">
+        </div>
+        <div class="param disabled" id="param-taunr">
+            <label for="sl-taunr"><span>Vida no radiativa τ<sub>nr</sub></span> <output id="out-taunr">∞</output></label>
+            <input type="range" id="sl-taunr" min="0.5" max="20" step="0.5" value="6" disabled>
+            <div class="note only-disabled">Activa las fallas térmicas para usarla</div>
+        </div>
+        <div class="param disabled" id="param-mirror">
+            <label for="sl-mirror"><span>Reflectividad del espejo de salida</span> <output id="out-mirror">80 %</output></label>
+            <input type="range" id="sl-mirror" min="50" max="99" step="1" value="80" disabled>
+            <div class="note">El espejo izquierdo refleja el 100 %</div>
+        </div>
+        <div class="param">
+            <label class="param-check"><input type="checkbox" id="chk-slowmo" checked> Cámara lenta al ocurrir una falla (panel micro)</label>
+        </div>
+    </div>
+
+    <div class="hint">
+        Atajos: <kbd>Espacio</kbd> pausa · <kbd>R</kbd> reiniciar · <kbd>P</kbd> inyección · <kbd>T</kbd> fallas térmicas · <kbd>C</kbd> cavidad · <kbd>1</kbd> bombeo · <kbd>2</kbd> semilla
+    </div>
+    <footer>
+        Simulación didáctica de Monte Carlo; no es un modelo cuantitativo de un dispositivo real ·
+        <a href="https://github.com/ManuelDeLaHoz/emision-estimulada-interactiva">Código fuente en GitHub</a>
+    </footer>
+</div>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   CONSTANTES Y PARÁMETROS
+   ===================================================================== */
+const COLORS = { pump: '#3b82f6', signal: '#10b981', heat: '#f59e0b', fail: '#ef4444', e1: '#444', level: '#555', text: '#aaa', mirror: '#c4b5fd' };
+const PHOTON = { PUMP: 'pump', SIGNAL: 'signal' };
+
+const DT = 1 / 240;               // paso fijo de integración (segundos simulados)
+const MAX_STEPS_PER_FRAME = 120;  // evita que la simulación se "congele" si la pestaña estuvo inactiva
+const TAU_32 = 0.2;               // vida media de la relajación térmica E₃→E₂ (s)
+const RATE_WINDOW = 3;            // ventana para promediar tasas (s)
+
+const MICRO_W = 450, MICRO_H = 300;
+const MACRO_W = 500, MACRO_H = 300;
+const GRAPH_W = 1000, GRAPH_H = 220;
+
+const MICRO_LEVELS = { 1: 240, 2: 140, 3: 50 };
+const MICRO_X = 225;
+const ELECTRON_SPEED = 420;       // px/s
+
+const MIRROR_L = 12, MIRROR_R = MACRO_W - 12;
+const SIGNAL_SPEED = 360, PUMP_SPEED = 320;  // px/s
+const INTERACTION_R = 16;         // radio de interacción fotón-átomo (px)
+const MAX_MACRO_PHOTONS = 800;
+const HISTORY_DT = 0.1, HISTORY_LEN = 300;   // 30 s de historia
+
+const params = {
+    speed: 1, pumpRate: 6, tauR: 2, tauNR: 6, mirrorR: 0.8,
+    pumpOn: false, heatLoss: false, cavity: false, paused: false, slowMo: true
+};
+
+/* Tasas de decaimiento de E₂: k_r = 1/τ_r ; k_nr = 1/τ_nr (0 si el modelo es ideal) */
+function decayRates() {
+    const kr = 1 / params.tauR;
+    const knr = params.heatLoss ? 1 / params.tauNR : 0;
+    return { kr, knr, k: kr + knr };
+}
+function etaTheory() { const { kr, k } = decayRates(); return kr / k; }
+
+/* Monte Carlo: probabilidad de decaer en un paso h es 1 − e^(−k·h) ⇒ vidas exponenciales */
+function tryDecayE2(h) {
+    const { kr, k } = decayRates();
+    if (Math.random() < 1 - Math.exp(-k * h)) return Math.random() < kr / k ? 'rad' : 'nonrad';
+    return null;
+}
+function tryDecayE3(h) { return Math.random() < 1 - Math.exp(-h / TAU_32); }
+
+/* =====================================================================
+   CANVAS ADAPTABLES (coordenadas lógicas fijas, resolución según pantalla)
+   ===================================================================== */
+function setupCanvas(id, W, H, narrow) {
+    const canvas = document.getElementById(id);
+    const wide = { W, H };
+    const view = { canvas, ctx: canvas.getContext('2d'), W, H, sx: 1, sy: 1 };
+    canvas.width = W; canvas.height = H; // fija la relación de aspecto inicial
+    const resize = () => {
         const dpr = window.devicePixelRatio || 1;
-        microCanvas.width = 450 * dpr; microCanvas.height = 300 * dpr; microCtx.scale(dpr, dpr);
-        macroCanvas.width = 500 * dpr; macroCanvas.height = 300 * dpr; macroCtx.scale(dpr, dpr);
+        const cssW = canvas.clientWidth || W;
+        const dims = (narrow && cssW < 600) ? narrow : wide; // p. ej. el gráfico usa otra proporción en celulares
+        view.W = dims.W; view.H = dims.H;
+        canvas.width = Math.max(1, Math.round(cssW * dpr));
+        canvas.height = Math.max(1, Math.round(cssW * view.H / view.W * dpr));
+        view.sx = canvas.width / view.W; view.sy = canvas.height / view.H;
+    };
+    if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
+    else window.addEventListener('resize', resize);
+    resize();
+    return view;
+}
+function beginDraw(v) {
+    v.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
+    v.ctx.setTransform(v.sx, 0, 0, v.sy, 0, 0);
+    return v.ctx;
+}
 
-        let eventsRrr = 0; let eventsRnr = 0; let totalHeatEvents = 0; 
-        let isPumpActive = false; let pumpTimer = 0;
-        let simTimeAccumulator = 0; 
-        let heatLossEnabled = false; // Inicia apagado (Modelo Ideal)
-        
-        let microPhotons = []; let microVectors = []; let microTexts = [];
-        let macroAtoms = []; let macroPhotons = []; let macroTexts = [];
-        
-        let globalTimeScale = 1.0; 
-        function triggerGlobalSlowMo() {
-            globalTimeScale = 0.03; 
-            microContainer.classList.add('slow-mo'); 
+const microView = setupCanvas('micro-canvas', MICRO_W, MICRO_H);
+const macroView = setupCanvas('macro-canvas', MACRO_W, MACRO_H);
+const graphView = setupCanvas('graph-canvas', GRAPH_W, GRAPH_H, { W: 500, H: 280 });
+
+/* =====================================================================
+   EFECTOS VISUALES
+   ===================================================================== */
+class FloatingText {
+    constructor(x, y, text, color) { Object.assign(this, { x, y, text, color }); this.life = 1; }
+    update(h) { this.y -= 60 * h; this.life -= 1.2 * h; }
+    draw(ctx) {
+        ctx.globalAlpha = Math.max(0, this.life); ctx.fillStyle = this.color; ctx.font = 'bold 15px Arial';
+        ctx.fillText(this.text, this.x, this.y); ctx.globalAlpha = 1;
+    }
+    get alive() { return this.life > 0; }
+}
+
+class Flash {
+    constructor(x, y, color, r) { Object.assign(this, { x, y, color, r }); this.life = 1; }
+    update(h) { this.life -= 2 * h; }
+    draw(ctx) {
+        ctx.globalAlpha = Math.max(0, this.life) * 0.6; ctx.fillStyle = this.color;
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.r * (1 + (1 - this.life) * 0.8), 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+    }
+    get alive() { return this.life > 0; }
+}
+
+/* Flecha de transición entre niveles (panel micro) */
+class TransitionArrow {
+    constructor(from, to, color, dashed = false) {
+        this.x = MICRO_X; this.startY = MICRO_LEVELS[from]; this.endY = MICRO_LEVELS[to];
+        Object.assign(this, { color, dashed }); this.life = 1;
+    }
+    update(h) { this.life -= 0.9 * h; }
+    draw(ctx) {
+        ctx.globalAlpha = Math.max(0, this.life);
+        ctx.beginPath(); ctx.lineWidth = 4; ctx.strokeStyle = this.color; if (this.dashed) ctx.setLineDash([5, 5]);
+        ctx.moveTo(this.x, this.startY); ctx.lineTo(this.x, this.endY); ctx.stroke(); ctx.setLineDash([]);
+        const dir = this.endY < this.startY ? -1 : 1;
+        ctx.beginPath(); ctx.fillStyle = this.color;
+        ctx.moveTo(this.x, this.endY); ctx.lineTo(this.x - 7, this.endY - dir * 10); ctx.lineTo(this.x + 7, this.endY - dir * 10); ctx.fill();
+        ctx.globalAlpha = 1;
+    }
+    get alive() { return this.life > 0; }
+}
+
+/* Dibuja un fotón como un tramo de onda orientado según su velocidad */
+function drawWave(ctx, x, y, vx, vy, color, length, amp, width) {
+    const v = Math.hypot(vx, vy) || 1, ux = vx / v, uy = vy / v, px = -uy, py = ux;
+    ctx.beginPath(); ctx.lineWidth = width; ctx.strokeStyle = color; ctx.moveTo(x, y);
+    for (let i = 0; i <= length; i++) {
+        const s = Math.sin((i / length) * 2 * Math.PI * (length / 15)) * amp;
+        ctx.lineTo(x - ux * i + px * s, y - uy * i + py * s);
+    }
+    ctx.stroke();
+}
+
+function updateList(list, h) { for (const e of list) e.update(h); return list.filter(e => e.alive); }
+
+/* =====================================================================
+   PANEL MICROSCÓPICO (1 átomo)
+   ===================================================================== */
+const statusText = document.getElementById('status-text');
+const microContainer = document.getElementById('micro-container');
+function setStatus(text, color) { statusText.textContent = text; statusText.style.color = color; }
+
+class MicroAtom {
+    constructor() { this.reset(); }
+    reset() { this.state = 1; this.electronY = MICRO_LEVELS[1]; this.t = 0; this.isFailing = false; }
+    get resting() { return this.electronY === MICRO_LEVELS[this.state]; }
+    update(h) {
+        const target = MICRO_LEVELS[this.state], step = ELECTRON_SPEED * h;
+        if (this.electronY < target) this.electronY = Math.min(target, this.electronY + step);
+        else if (this.electronY > target) this.electronY = Math.max(target, this.electronY - step);
+
+        if (!this.resting) return;
+        if (this.state === 1 && this.isFailing) this.isFailing = false;
+        this.t += h;
+
+        // E₃ → E₂: relajación rápida obligatoria, siempre libera calor
+        if (this.state === 3 && tryDecayE3(h)) {
+            this.state = 2; this.t = 0;
+            micro.arrows.push(new TransitionArrow(3, 2, COLORS.heat, true));
+            micro.texts.push(new FloatingText(MICRO_X + 15, this.electronY + 10, '+ Calor', COLORS.heat));
+            setStatus('Relajación térmica E₃→E₂: energía a la red (fonones)', COLORS.heat);
         }
-
-        class FloatingText {
-            constructor(x, y, text, color) {
-                this.x = x; this.y = y; this.text = text; this.color = color;
-                this.alpha = 1.0; this.vy = -1; 
-            }
-            draw(ctx) {
-                ctx.globalAlpha = this.alpha; ctx.fillStyle = this.color; ctx.font = 'bold 16px Arial';
-                ctx.fillText(this.text, this.x, this.y); ctx.globalAlpha = 1.0;
-            }
-            update() {
-                this.y += this.vy * globalTimeScale; 
-                this.alpha -= 0.02 * globalTimeScale; 
-            }
-        }
-
-        class MicroAtom {
-            constructor() {
-                this.x = 225; this.levels = { '1': 240, '2': 140, '3': 50 };
-                this.electronY = this.levels['1']; this.state = 'E1'; this.timer = 0;
-                this.tau = 120; 
-                this.isFailing = false; 
-            }
-            update() {
-                const speed = 7 * globalTimeScale; 
-                let targetY = this.levels[this.state.charAt(1)];
-                
-                if (this.electronY < targetY) { 
-                    this.electronY += speed; 
-                    if (this.electronY > targetY) this.electronY = targetY; 
-                } 
-                else if (this.electronY > targetY) { 
-                    this.electronY -= speed; 
-                    if (this.electronY < targetY) this.electronY = targetY; 
-                }
-
-                if (this.electronY === this.levels['1'] && this.isFailing) {
-                    this.isFailing = false;
-                }
-
-                // E3 a E2: Este proceso SIEMPRE libera calor (fonones), independientemente del botón. Es obligatorio.
-                if (this.state === 'E3' && this.electronY === this.levels['3']) {
-                    this.timer += globalTimeScale; 
-                    if (this.timer > 15) { 
-                        this.state = 'E2'; this.timer = 0; 
-                        microVectors.push(new Vector(3, 2, '#f59e0b', true)); 
-                        totalHeatEvents++;
-                        microTexts.push(new FloatingText(this.x + 15, this.electronY + 10, "+ Calor", "#f59e0b"));
-                        setStatus("Relajación térmica. Energía a la red.", "#f59e0b");
-                    }
-                }
-                
-                // E2 a E1: Aquí actúa nuestro botón didáctico
-                if (this.state === 'E2' && this.electronY === this.levels['2']) {
-                    this.timer += globalTimeScale;
-                    if (this.timer > this.tau) { 
-                        this.state = 'E1'; this.timer = 0;
-                        
-                        // Si heatLossEnabled es FALSE, la probabilidad de éxito (luz) es del 100%
-                        if (!heatLossEnabled || Math.random() < 0.8) {
-                            setStatus("Recombinación Radiativa (Rrr) = Luz", "#10b981");
-                            microVectors.push(new Vector(2, 1, '#fff'));
-                            microPhotons.push(new Photon(this.x + 10, this.levels['2'], 4, (Math.random()-0.5)*3, '#10b981', 20));
-                        } else {
-                            setStatus("¡Fallo! Recombinación sin luz (Calor Rnr)", "#ef4444");
-                            microVectors.push(new Vector(2, 1, '#ef4444', true)); 
-                            totalHeatEvents++;
-                            microTexts.push(new FloatingText(this.x + 15, this.electronY + 40, "+ Calor", "#ef4444"));
-                            this.isFailing = true; 
-                            triggerGlobalSlowMo(); 
-                        }
-                    }
-                }
-            }
-            draw() {
-                microCtx.lineWidth = 2; microCtx.strokeStyle = '#555';
-                ['1', '2', '3'].forEach(l => { microCtx.beginPath(); microCtx.moveTo(30, this.levels[l]); microCtx.lineTo(420, this.levels[l]); microCtx.stroke(); });
-                microCtx.fillStyle = '#aaa'; microCtx.font = '14px Arial';
-                microCtx.fillText('E₃', 425, this.levels['3'] + 5); microCtx.fillText('E₂', 425, this.levels['2'] + 5); microCtx.fillText('E₁', 425, this.levels['1'] + 5);
-
-                if (this.state === 'E2' && this.electronY === this.levels['2']) {
-                    const progress = 1 - (this.timer / this.tau);
-                    microCtx.fillStyle = '#444'; microCtx.fillRect(this.x - 30, this.levels['2'] - 20, 60, 5);
-                    microCtx.fillStyle = '#10b981'; microCtx.fillRect(this.x - 30, this.levels['2'] - 20, 60 * progress, 5);
-                }
-                microCtx.beginPath(); microCtx.arc(this.x, this.electronY, 8, 0, 2 * Math.PI); microCtx.fillStyle = '#fff'; microCtx.fill(); microCtx.closePath();
-            }
-        }
-
-        class Photon {
-            constructor(x, y, vx, vy, color, wl) { this.x = x; this.y = y; this.vx = vx; this.vy = vy; this.color = color; this.wl = wl; this.amp = 8; this.isActive = true; }
-            draw(ctx) {
-                ctx.beginPath(); ctx.lineWidth = 3; ctx.strokeStyle = this.color; ctx.moveTo(this.x, this.y);
-                for (let i = 0; i <= this.wl; i++) { ctx.lineTo(this.x - i, this.y + (i * (this.vy/this.vx)) + Math.sin((i / this.wl) * 2 * Math.PI) * this.amp); } ctx.stroke();
-            }
-            updateMicro(atom) {
-                this.x += this.vx * globalTimeScale; this.y += this.vy * globalTimeScale; 
-                if (this.x > 470 || this.y < -50 || this.y > 400) this.isActive = false;
-                
-                let isResting = (atom.electronY === atom.levels[atom.state.charAt(1)]);
-                
-                if (this.isActive && Math.abs(this.x - atom.x) < 15 && isResting && !atom.isFailing) {
-                    if (this.color === '#3b82f6' && atom.state === 'E1' && Math.abs(this.y - atom.levels['1']) < 20) {
-                        this.isActive = false; atom.state = 'E3'; atom.timer = 0; microVectors.push(new Vector(1, 3, '#3b82f6')); setStatus("Absorción (Generación de par)", "#3b82f6");
-                    }
-                    else if (this.color === '#10b981' && atom.state === 'E2' && Math.abs(this.y - atom.levels['2']) < 20) {
-                        this.isActive = false; atom.state = 'E1'; atom.timer = 0; microVectors.push(new Vector(2, 1, '#fff')); setStatus("Emisión Estimulada", "#10b981");
-                        microPhotons.push(new Photon(atom.x + 15, atom.levels['2'] - 8, 5, 0, '#10b981', 20)); microPhotons.push(new Photon(atom.x + 15, atom.levels['2'] + 8, 5, 0, '#10b981', 20));
-                    }
-                    else if (this.color === '#10b981' && atom.state === 'E1' && Math.abs(this.y - atom.levels['1']) < 20) {
-                        this.isActive = false; atom.state = 'E2'; atom.timer = 0; microVectors.push(new Vector(1, 2, '#10b981')); setStatus("Absorción de luz láser.", "#10b981");
-                    }
-                }
+        // E₂ → E₁: compiten el canal radiativo y el no radiativo
+        else if (this.state === 2) {
+            const result = tryDecayE2(h);
+            if (result === 'rad') {
+                this.state = 1; this.t = 0;
+                setStatus('Emisión espontánea (R_sp): se emite luz', COLORS.signal);
+                micro.arrows.push(new TransitionArrow(2, 1, '#fff'));
+                micro.photons.push(new MicroPhoton(PHOTON.SIGNAL, MICRO_X + 10, MICRO_LEVELS[2], 240, (Math.random() - 0.5) * 180, 20));
+            } else if (result === 'nonrad') {
+                this.state = 1; this.t = 0; this.isFailing = true;
+                setStatus('¡Falla! Recombinación sin luz (R_nr): calor', COLORS.fail);
+                micro.arrows.push(new TransitionArrow(2, 1, COLORS.fail, true));
+                micro.texts.push(new FloatingText(MICRO_X + 15, this.electronY + 40, '+ Calor', COLORS.fail));
+                if (params.slowMo) { micro.timeScale = 0.12; microContainer.classList.add('slow-mo'); }
             }
         }
+    }
+    draw(ctx) {
+        ctx.lineWidth = 2; ctx.strokeStyle = COLORS.level;
+        for (const l of [1, 2, 3]) { ctx.beginPath(); ctx.moveTo(30, MICRO_LEVELS[l]); ctx.lineTo(415, MICRO_LEVELS[l]); ctx.stroke(); }
+        ctx.fillStyle = COLORS.text; ctx.font = '14px Arial';
+        for (const l of [1, 2, 3]) ctx.fillText('E' + '₀₁₂₃'[l], 422, MICRO_LEVELS[l] + 5);
 
-        class Vector {
-            constructor(s, e, color, dashed=false) {
-                this.x = 225; this.levels = { '1': 240, '2': 140, '3': 50 }; this.startY = this.levels[s]; this.endY = this.levels[e]; this.color = color; this.dashed = dashed; this.alpha = 1.0;
+        // Probabilidad de supervivencia en E₂: P(t) = e^(−t/τ)
+        if (this.state === 2 && this.resting) {
+            const { k } = decayRates(), p = Math.exp(-this.t * k), y = MICRO_LEVELS[2] - 22;
+            ctx.fillStyle = '#333'; ctx.fillRect(MICRO_X - 30, y, 60, 5);
+            ctx.fillStyle = COLORS.signal; ctx.fillRect(MICRO_X - 30, y, 60 * p, 5);
+            ctx.fillStyle = '#888'; ctx.font = '11px Arial';
+            ctx.fillText(`P(seguir en E₂) = e^(−t/τ) = ${(p * 100).toFixed(0)} %`, MICRO_X + 36, y + 6);
+        }
+        ctx.beginPath(); ctx.arc(MICRO_X, this.electronY, 8, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill();
+    }
+}
+
+class MicroPhoton {
+    constructor(type, x, y, vx, vy, wl) { Object.assign(this, { type, x, y, vx, vy, wl }); this.alive = true; }
+    get color() { return this.type === PHOTON.PUMP ? COLORS.pump : COLORS.signal; }
+    update(h, atom) {
+        this.x += this.vx * h; this.y += this.vy * h;
+        if (this.x > MICRO_W + 20 || this.y < -50 || this.y > MICRO_H + 50) { this.alive = false; return; }
+        if (Math.abs(this.x - MICRO_X) >= 15 || !atom.resting || atom.isFailing) return;
+
+        const near = lvl => Math.abs(this.y - MICRO_LEVELS[lvl]) < 20;
+        if (this.type === PHOTON.PUMP && atom.state === 1 && near(1)) {
+            this.alive = false; atom.state = 3; atom.t = 0;
+            micro.arrows.push(new TransitionArrow(1, 3, COLORS.pump));
+            setStatus('Absorción del bombeo: E₁ → E₃', COLORS.pump);
+        } else if (this.type === PHOTON.SIGNAL && atom.state === 2 && near(2)) {
+            this.alive = false; atom.state = 1; atom.t = 0;
+            micro.arrows.push(new TransitionArrow(2, 1, '#fff'));
+            setStatus('Emisión estimulada: dos fotones idénticos', COLORS.signal);
+            micro.photons.push(new MicroPhoton(PHOTON.SIGNAL, MICRO_X + 15, MICRO_LEVELS[2] - 8, 300, 0, 20));
+            micro.photons.push(new MicroPhoton(PHOTON.SIGNAL, MICRO_X + 15, MICRO_LEVELS[2] + 8, 300, 0, 20));
+        } else if (this.type === PHOTON.SIGNAL && atom.state === 1 && near(1)) {
+            this.alive = false; atom.state = 2; atom.t = 0;
+            micro.arrows.push(new TransitionArrow(1, 2, COLORS.signal));
+            setStatus('Absorción de un fotón de señal: E₁ → E₂', COLORS.signal);
+        }
+    }
+    draw(ctx) { drawWave(ctx, this.x, this.y, this.vx, this.vy, this.color, this.wl, 8, 3); }
+}
+
+const micro = { atom: new MicroAtom(), photons: [], arrows: [], texts: [], timeScale: 1, acc: 0, pumpTimer: 0 };
+
+function microFirePump() {
+    if (!micro.atom.isFailing) micro.photons.push(new MicroPhoton(PHOTON.PUMP, -30, MICRO_LEVELS[1], 360, 0, 15));
+}
+function microFireSeed() {
+    const lvl = micro.atom.state === 2 ? 2 : 1;
+    if (!micro.atom.isFailing) micro.photons.push(new MicroPhoton(PHOTON.SIGNAL, -30, MICRO_LEVELS[lvl], 300, 0, 25));
+}
+
+function stepMicro(h) {
+    if (params.pumpOn) {
+        micro.pumpTimer += h;
+        const interval = 4 / params.pumpRate;
+        if (micro.pumpTimer >= interval) { micro.pumpTimer = 0; microFirePump(); }
+    }
+    micro.atom.update(h);
+    for (const p of micro.photons) p.update(h, micro.atom);
+    micro.photons = micro.photons.filter(p => p.alive);
+    micro.arrows = updateList(micro.arrows, h);
+    micro.texts = updateList(micro.texts, h);
+}
+
+function drawMicro() {
+    const ctx = beginDraw(microView);
+    micro.atom.draw(ctx);
+    for (const p of micro.photons) p.draw(ctx);
+    for (const a of micro.arrows) a.draw(ctx);
+    for (const t of micro.texts) t.draw(ctx);
+}
+
+/* =====================================================================
+   PANEL MACROSCÓPICO (medio activo)
+   ===================================================================== */
+const COLS = 6, ROWS = 5;
+const COL_X = Array.from({ length: COLS }, (_, c) => 55 + c * 78);
+const ROW_Y = Array.from({ length: ROWS }, (_, r) => 38 + r * 56);
+
+const macro = {
+    atoms: [], photons: [], texts: [], flashes: [],
+    time: 0, acc: 0, pumpAcc: 0, historyAcc: 0, history: [],
+    heat: 0, lostClones: 0,
+    events: { sp: [], st: [], nr: [], out: [] }
+};
+
+function resetMacro() {
+    macro.atoms = [];
+    for (const y of ROW_Y) for (const x of COL_X) macro.atoms.push({ x, y, state: 1, radius: 9 });
+    Object.assign(macro, { photons: [], texts: [], flashes: [], time: 0, acc: 0, pumpAcc: 0, historyAcc: 0, history: [], heat: 0, lostClones: 0 });
+    macro.events = { sp: [], st: [], nr: [], out: [] };
+}
+
+function makeMacroPhoton(type, x, y, vx, vy, ignore) {
+    return { type, x, y, vx, vy, alive: true, ignore: new Set(ignore || []) };
+}
+
+/* Bombeo lateral: los fotones de bombeo entran desde arriba (como una lámpara de destello) */
+function macroFirePump(n = 1) {
+    for (let i = 0; i < n; i++) {
+        const x = COL_X[Math.floor(Math.random() * COLS)] + (Math.random() - 0.5) * 16;
+        macro.photons.push(makeMacroPhoton(PHOTON.PUMP, x, -10, 0, PUMP_SPEED * (0.9 + Math.random() * 0.2)));
+    }
+}
+/* Fotón semilla: entra por el eje óptico (horizontal) en una fila al azar */
+function macroFireSeed() {
+    const y = ROW_Y[Math.floor(Math.random() * ROWS)];
+    const x = params.cavity ? MIRROR_L + 2 : -15;
+    macro.photons.push(makeMacroPhoton(PHOTON.SIGNAL, x, y, SIGNAL_SPEED, 0));
+}
+
+function stepMacro(h) {
+    macro.time += h;
+    const t = macro.time;
+
+    // Inyección constante
+    if (params.pumpOn) {
+        macro.pumpAcc += h * params.pumpRate;
+        while (macro.pumpAcc >= 1) { macro.pumpAcc -= 1; macroFirePump(1); }
+    }
+
+    // Decaimientos espontáneos (Monte Carlo)
+    for (const a of macro.atoms) {
+        if (a.state === 3) {
+            if (tryDecayE3(h)) {
+                a.state = 2; macro.heat++;
+                macro.flashes.push(new Flash(a.x, a.y, COLORS.heat, 11));
             }
-            draw(ctx) {
-                ctx.beginPath(); ctx.lineWidth = 4; ctx.strokeStyle = this.color; ctx.globalAlpha = this.alpha; if(this.dashed) ctx.setLineDash([5, 5]);
-                ctx.moveTo(this.x, this.startY); ctx.lineTo(this.x, this.endY); ctx.stroke();
-                ctx.setLineDash([]); ctx.beginPath(); ctx.fillStyle = this.color; const dir = this.endY < this.startY ? -1 : 1;
-                ctx.moveTo(this.x, this.endY); ctx.lineTo(this.x - 7, this.endY - (dir * 10)); ctx.lineTo(this.x + 7, this.endY - (dir * 10)); ctx.fill(); ctx.globalAlpha = 1.0;
+        } else if (a.state === 2) {
+            const result = tryDecayE2(h);
+            if (result === 'rad') {
+                // Emisión espontánea en dirección aleatoria; el fotón ignora al átomo que lo emitió
+                a.state = 1; macro.events.sp.push(t);
+                const ang = Math.random() * 2 * Math.PI;
+                macro.photons.push(makeMacroPhoton(PHOTON.SIGNAL, a.x, a.y, Math.cos(ang) * SIGNAL_SPEED, Math.sin(ang) * SIGNAL_SPEED, [a]));
+            } else if (result === 'nonrad') {
+                a.state = 1; macro.events.nr.push(t); macro.heat++;
+                macro.flashes.push(new Flash(a.x, a.y, COLORS.fail, 14));
+                macro.texts.push(new FloatingText(a.x - 15, a.y - 10, '+ Calor', COLORS.fail));
             }
-            fade() { this.alpha -= 0.015 * globalTimeScale; } 
+        }
+    }
+
+    // Movimiento e interacción de los fotones
+    const R2 = INTERACTION_R * INTERACTION_R;
+    const n = macro.photons.length; // los clones nacidos en este paso se mueven en el siguiente
+    for (let i = 0; i < n; i++) {
+        const p = macro.photons[i];
+        if (!p.alive) continue;
+        p.x += p.vx * h; p.y += p.vy * h;
+
+        // Espejos de la cavidad (solo afectan a los fotones de señal)
+        if (p.type === PHOTON.SIGNAL && params.cavity) {
+            if (p.x < MIRROR_L && p.vx < 0) { p.x = 2 * MIRROR_L - p.x; p.vx = -p.vx; }
+            else if (p.x > MIRROR_R && p.vx > 0) {
+                if (Math.random() < params.mirrorR) { p.x = 2 * MIRROR_R - p.x; p.vx = -p.vx; }
+                else { p.alive = false; macro.events.out.push(t); continue; }
+            }
+        }
+        if (p.x < -20 || p.x > MACRO_W + 20 || p.y < -20 || p.y > MACRO_H + 20) {
+            p.alive = false;
+            if (p.type === PHOTON.SIGNAL && !params.cavity) macro.events.out.push(t);
+            continue;
         }
 
-        const mAtom = new MicroAtom();
-        function setStatus(text, color) { statusText.innerText = text; statusText.style.color = color; }
+        // El fotón vuelve a poder interactuar con un átomo cuando sale de su radio
+        for (const a of p.ignore) if ((p.x - a.x) ** 2 + (p.y - a.y) ** 2 > R2) p.ignore.delete(a);
 
-        for(let r=0; r<5; r++) {
-            for(let c=0; c<6; c++) {
-                macroAtoms.push({ x: 50 + c * 80, y: 40 + r * 50, state: 'E1', timer: 0, radius: 9, tau: 90 + Math.random() * 60 });
+        for (const a of macro.atoms) {
+            if (p.ignore.has(a)) continue;
+            if ((p.x - a.x) ** 2 + (p.y - a.y) ** 2 > R2) continue;
+            if (p.type === PHOTON.PUMP) {
+                if (a.state === 1) { a.state = 3; p.alive = false; break; }
+            } else if (a.state === 2) {
+                // Emisión estimulada: fotón clon con la misma dirección (coherente)
+                a.state = 1; macro.events.st.push(t); p.ignore.add(a);
+                if (macro.photons.length < MAX_MACRO_PHOTONS) {
+                    const v = Math.hypot(p.vx, p.vy), off = (Math.random() < 0.5 ? -3 : 3);
+                    macro.photons.push(makeMacroPhoton(PHOTON.SIGNAL, p.x - p.vy / v * off, p.y + p.vx / v * off, p.vx, p.vy, p.ignore));
+                } else macro.lostClones++;
+                break;
+            } else if (a.state === 1) {
+                // Absorción del fotón de señal: E₁ → E₂
+                a.state = 2; p.alive = false; break;
             }
         }
+    }
+    macro.photons = macro.photons.filter(p => p.alive);
+    macro.texts = updateList(macro.texts, h);
+    macro.flashes = updateList(macro.flashes, h);
 
-        class MacroPhoton {
-            constructor(x, y, vx, color) { this.x = x; this.y = y; this.vx = vx; this.color = color; this.active = true; }
-            draw(ctx) { ctx.beginPath(); ctx.lineWidth = 2; ctx.strokeStyle = this.color; ctx.moveTo(this.x, this.y); for(let i=0; i<15; i++) { ctx.lineTo(this.x - Math.sign(this.vx)*i, this.y + Math.sin(i*0.8)*5); } ctx.stroke(); }
-            update() { this.x += this.vx * globalTimeScale; if(this.x < -20 || this.x > 520 || this.y < -20 || this.y > 370) this.active = false; }
+    // Historia para el gráfico
+    macro.historyAcc += h;
+    if (macro.historyAcc >= HISTORY_DT) {
+        macro.historyAcc -= HISTORY_DT;
+        const c = countStates();
+        macro.history.push({ n1: c[1], n2: c[2], n3: c[3], ph: c.ph });
+        if (macro.history.length > HISTORY_LEN) macro.history.shift();
+    }
+}
+
+function countStates() {
+    const c = { 1: 0, 2: 0, 3: 0, ph: 0 };
+    for (const a of macro.atoms) c[a.state]++;
+    for (const p of macro.photons) if (p.type === PHOTON.SIGNAL) c.ph++;
+    return c;
+}
+
+function drawMacro() {
+    const ctx = beginDraw(macroView);
+
+    if (params.cavity) {
+        // Eje óptico y espejos
+        ctx.strokeStyle = 'rgba(167,139,250,0.12)'; ctx.lineWidth = 1;
+        for (const y of ROW_Y) { ctx.beginPath(); ctx.moveTo(MIRROR_L, y); ctx.lineTo(MIRROR_R, y); ctx.stroke(); }
+        ctx.fillStyle = COLORS.mirror; ctx.fillRect(MIRROR_L - 6, 8, 6, MACRO_H - 16);
+        ctx.globalAlpha = 0.35 + 0.65 * params.mirrorR; ctx.fillRect(MIRROR_R, 8, 6, MACRO_H - 16); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#aaa'; ctx.font = '11px Arial';
+        ctx.fillText('R=100%', MIRROR_L + 2, MACRO_H - 2);
+        ctx.fillText(`R=${Math.round(params.mirrorR * 100)}%`, MIRROR_R - 50, MACRO_H - 2);
+    }
+
+    for (const f of macro.flashes) f.draw(ctx);
+    for (const a of macro.atoms) {
+        ctx.beginPath(); ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
+        if (a.state === 1) ctx.fillStyle = COLORS.e1;
+        else if (a.state === 2) { ctx.fillStyle = COLORS.signal; ctx.shadowBlur = 10; ctx.shadowColor = COLORS.signal; }
+        else ctx.fillStyle = COLORS.pump;
+        ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = '#222'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    for (const p of macro.photons) drawWave(ctx, p.x, p.y, p.vx, p.vy, p.type === PHOTON.PUMP ? COLORS.pump : COLORS.signal, 15, 4, 2);
+    for (const t of macro.texts) t.draw(ctx);
+}
+
+/* =====================================================================
+   GRÁFICO DE POBLACIONES
+   ===================================================================== */
+function drawGraph() {
+    const ctx = beginDraw(graphView);
+    const GW = graphView.W, GH = graphView.H, narrow = GW < GRAPH_W;
+    const L = 45, R = GW - 55, B = GH - 28, N = macro.atoms.length;
+    const T = narrow ? 44 : 28; // la leyenda va sobre el área de datos (dos líneas en pantallas angostas)
+    const hist = macro.history;
+    const xOf = i => R - (hist.length - 1 - i) * (R - L) / (HISTORY_LEN - 1);
+    const yOf = v => B - (v / N) * (B - T);
+    const phMax = Math.max(20, ...hist.map(s => s.ph));
+    const yPh = v => B - (v / phMax) * (B - T);
+
+    // Zonas con inversión de población (N₂ > N₁)
+    ctx.fillStyle = 'rgba(16,185,129,0.12)';
+    const w = (R - L) / (HISTORY_LEN - 1);
+    hist.forEach((s, i) => { if (s.n2 > s.n1) ctx.fillRect(xOf(i) - w / 2, T, w + 0.5, B - T); });
+
+    // Ejes y rejilla
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.fillStyle = '#888'; ctx.font = '12px Arial';
+    for (const v of [0, N / 2, N]) {
+        ctx.beginPath(); ctx.moveTo(L, yOf(v)); ctx.lineTo(R, yOf(v)); ctx.stroke();
+        ctx.textAlign = 'right'; ctx.fillText(String(v), L - 6, yOf(v) + 4);
+    }
+    for (let s = 0; s <= 30; s += narrow ? 10 : 5) {
+        const x = R - s * (R - L) / 30;
+        ctx.textAlign = 'center'; ctx.fillText(s === 0 ? 'ahora' : `−${s} s`, x, B + 16);
+    }
+    ctx.textAlign = 'left';
+    ctx.save(); ctx.translate(12, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('átomos', 0, 0); ctx.restore();
+    ctx.textAlign = 'right'; ctx.fillStyle = COLORS.heat;
+    ctx.fillText(String(phMax), GW - 6, T + 4); ctx.fillText('0', GW - 6, B + 4);
+    ctx.save(); ctx.translate(GW - 14, (T + B) / 2); ctx.rotate(Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('fotones', 0, 0); ctx.restore();
+    ctx.textAlign = 'left';
+
+    const line = (key, color, yFn, dashed) => {
+        if (hist.length < 2) return;
+        ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2; if (dashed) ctx.setLineDash([6, 4]);
+        hist.forEach((s, i) => { const x = xOf(i), y = yFn(s[key]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+        ctx.stroke(); ctx.setLineDash([]);
+    };
+    line('ph', COLORS.heat, yPh, true);
+    line('n1', '#9ca3af', yOf);
+    line('n3', COLORS.pump, yOf);
+    line('n2', COLORS.signal, yOf);
+
+    // Leyenda
+    const items = [['N₁', '#9ca3af'], ['N₂', COLORS.signal], ['N₃', COLORS.pump], ['Fotones de señal (eje der.)', COLORS.heat], ['Inversión N₂ > N₁', 'rgba(16,185,129,0.5)']];
+    ctx.font = '12px Arial';
+    let x = L + 8, ly = 8;
+    for (const [label, color] of items) {
+        const wItem = ctx.measureText(label).width + 36;
+        if (x + wItem > GW - 10) { x = L + 8; ly += 18; } // salto de línea
+        ctx.fillStyle = color; ctx.fillRect(x, ly, 14, 4);
+        ctx.fillStyle = '#bbb'; ctx.fillText(label, x + 18, ly + 6);
+        x += wItem;
+    }
+}
+
+/* =====================================================================
+   PANEL DE CÁLCULOS (se actualiza 5 veces por segundo)
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const ui = {
+    rsp: $('valRsp'), rst: $('valRst'), rnr: $('valRnr'), out: $('valOut'), labelOut: $('labelOut'),
+    heat: $('valTotalHeat'), photons: $('valPhotons'), eta: $('valEta'), etaTh: $('valEtaTh'), tauEff: $('valTauEff'),
+    e1: $('countE1'), e2: $('countE2'), e3: $('countE3'), inversion: $('inversion-badge')
+};
+
+function rate(list) {
+    const cutoff = macro.time - RATE_WINDOW;
+    while (list.length && list[0] < cutoff) list.shift();
+    const span = Math.min(RATE_WINDOW, macro.time);
+    return span > 0.25 ? list.length / span : 0;
+}
+
+function updateStats() {
+    const ev = macro.events;
+    const rsp = rate(ev.sp), rst = rate(ev.st), rnr = rate(ev.nr), rout = rate(ev.out);
+    ui.rsp.textContent = `${rsp.toFixed(1)} /s`;
+    ui.rst.textContent = `${rst.toFixed(1)} /s`;
+    ui.rnr.textContent = `${rnr.toFixed(1)} /s`;
+    ui.out.textContent = `${rout.toFixed(1)} /s`;
+    ui.labelOut.textContent = params.cavity ? 'Haz de salida (espejo parcial):' : 'Luz que sale del medio:';
+    ui.heat.textContent = macro.heat;
+
+    const c = countStates();
+    ui.photons.textContent = c.ph;
+    ui.e1.textContent = `N₁: ${c[1]}`; ui.e2.textContent = `N₂: ${c[2]}`; ui.e3.textContent = `N₃: ${c[3]}`;
+    const inv = c[2] > c[1];
+    ui.inversion.textContent = inv ? '✔ Inversión de población' : 'Sin inversión';
+    ui.inversion.classList.toggle('on', inv);
+
+    // η_int = R_sp / (R_sp + R_nr): solo compite el decaimiento espontáneo de E₂
+    const nSp = ev.sp.length, nNr = ev.nr.length;
+    const etaTh = etaTheory() * 100;
+    if (nSp + nNr === 0) { ui.eta.textContent = '— %'; ui.eta.style.color = '#888'; }
+    else {
+        const eta = nSp / (nSp + nNr) * 100;
+        ui.eta.textContent = `${eta.toFixed(1)} %  (n=${nSp + nNr})`;
+        ui.eta.style.color = (!params.heatLoss && eta === 100) ? COLORS.pump : eta > 50 ? COLORS.signal : COLORS.heat;
+    }
+    ui.etaTh.textContent = `${etaTh.toFixed(1)} %`;
+    ui.etaTh.style.color = params.heatLoss ? (etaTh > 50 ? COLORS.signal : COLORS.heat) : COLORS.pump;
+    ui.tauEff.textContent = `τ_eff = ${(1 / decayRates().k).toFixed(2)} s`;
+}
+
+/* =====================================================================
+   CONTROLES
+   ===================================================================== */
+function setToggle(btn, on, label) {
+    btn.setAttribute('aria-pressed', String(on));
+    btn.innerHTML = `${label} [${on ? 'ON' : 'OFF'}]<span class="key">${btn.querySelector('.key')?.textContent || ''}</span>`;
+}
+
+const btnPump = $('btn-toggle-pump'), btnHeat = $('btn-toggle-heat'), btnCavity = $('btn-toggle-cavity'), btnPause = $('btn-pause');
+
+function togglePump() { params.pumpOn = !params.pumpOn; setToggle(btnPump, params.pumpOn, '⚡ Inyección constante'); }
+function toggleHeatLoss() {
+    params.heatLoss = !params.heatLoss;
+    setToggle(btnHeat, params.heatLoss, '🔥 Fallas térmicas (R<sub>nr</sub>)');
+    $('sl-taunr').disabled = !params.heatLoss; $('param-taunr').classList.toggle('disabled', !params.heatLoss);
+    refreshParamLabels();
+}
+function toggleCavity() {
+    params.cavity = !params.cavity;
+    setToggle(btnCavity, params.cavity, '🪞 Cavidad láser');
+    $('sl-mirror').disabled = !params.cavity; $('param-mirror').classList.toggle('disabled', !params.cavity);
+    macro.events.out = [];
+}
+function togglePause() {
+    params.paused = !params.paused;
+    btnPause.setAttribute('aria-pressed', String(params.paused));
+    btnPause.innerHTML = `${params.paused ? '▶ Reanudar' : '⏸ Pausa'}<span class="key">(Espacio)</span>`;
+}
+function fireSinglePump() { microFirePump(); macroFirePump(3); }
+function fireSingleStim() { microFireSeed(); macroFireSeed(); }
+function resetAll() {
+    resetMacro();
+    micro.atom.reset(); micro.photons = []; micro.arrows = []; micro.texts = []; micro.timeScale = 1; micro.acc = 0; micro.pumpTimer = 0;
+    microContainer.classList.remove('slow-mo');
+    setStatus('Estado: reposo en E₁', COLORS.text);
+    updateStats();
+}
+
+btnPump.addEventListener('click', togglePump);
+btnHeat.addEventListener('click', toggleHeatLoss);
+btnCavity.addEventListener('click', toggleCavity);
+btnPause.addEventListener('click', togglePause);
+$('btn-reset').addEventListener('click', resetAll);
+$('btn-pump').addEventListener('click', fireSinglePump);
+$('btn-stim').addEventListener('click', fireSingleStim);
+$('chk-slowmo').addEventListener('change', e => { params.slowMo = e.target.checked; });
+
+function refreshParamLabels() {
+    $('out-speed').textContent = `${params.speed.toFixed(2)}×`;
+    $('out-pump').textContent = `${params.pumpRate} fot/s`;
+    $('out-taur').textContent = `${params.tauR.toFixed(1)} s`;
+    $('out-taunr').textContent = params.heatLoss ? `${params.tauNR.toFixed(1)} s` : '∞';
+    $('out-mirror').textContent = `${Math.round(params.mirrorR * 100)} %`;
+}
+const sliders = { 'sl-speed': ['speed', 1], 'sl-pump': ['pumpRate', 1], 'sl-taur': ['tauR', 1], 'sl-taunr': ['tauNR', 1], 'sl-mirror': ['mirrorR', 0.01] };
+for (const [id, [key, factor]] of Object.entries(sliders)) {
+    const el = $(id);
+    const apply = () => { params[key] = parseFloat(el.value) * factor; refreshParamLabels(); };
+    el.addEventListener('input', apply); apply();
+}
+
+document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const tag = e.target.tagName;
+    if (tag === 'INPUT' && e.target.type !== 'checkbox' && e.key !== ' ') return; // no robar las flechas a los deslizadores
+    switch (e.key.toLowerCase()) {
+        case ' ': if (tag === 'BUTTON') return; e.preventDefault(); togglePause(); break;
+        case 'r': resetAll(); break;
+        case 'p': togglePump(); break;
+        case 't': toggleHeatLoss(); break;
+        case 'c': toggleCavity(); break;
+        case '1': fireSinglePump(); break;
+        case '2': fireSingleStim(); break;
+    }
+});
+
+/* =====================================================================
+   BUCLE PRINCIPAL (tiempo real → paso fijo, independiente de los Hz del monitor)
+   ===================================================================== */
+let lastFrame = performance.now(), statsTimer = 0;
+
+function frame(now) {
+    const realDt = Math.min((now - lastFrame) / 1000, 0.1);
+    lastFrame = now;
+
+    if (!params.paused) {
+        const simDt = realDt * params.speed;
+
+        macro.acc += simDt;
+        let steps = 0;
+        while (macro.acc >= DT && steps < MAX_STEPS_PER_FRAME) { stepMacro(DT); macro.acc -= DT; steps++; }
+        if (steps >= MAX_STEPS_PER_FRAME) macro.acc = 0;
+
+        // El panel micro tiene su propia escala de tiempo (cámara lenta) que no afecta al macro
+        micro.acc += simDt * micro.timeScale;
+        steps = 0;
+        while (micro.acc >= DT && steps < MAX_STEPS_PER_FRAME) { stepMicro(DT); micro.acc -= DT; steps++; }
+        if (steps >= MAX_STEPS_PER_FRAME) micro.acc = 0;
+
+        if (micro.timeScale < 1 && !micro.atom.isFailing) {
+            micro.timeScale += (1 - micro.timeScale) * (1 - Math.exp(-realDt * 2.5));
+            if (micro.timeScale > 0.98) { micro.timeScale = 1; microContainer.classList.remove('slow-mo'); }
         }
+    }
 
-        function fireSinglePump() {
-            if(!mAtom.isFailing) microPhotons.push(new Photon(-30, mAtom.levels['1'], 6, 0, '#3b82f6', 15));
-            for(let i=0; i<3; i++) { macroPhotons.push(new MacroPhoton(-20, Math.random()*300, 5 + Math.random(), '#3b82f6')); }
-        }
+    drawMicro(); drawMacro(); drawGraph();
 
-        function togglePump() {
-            const btn = document.getElementById('btn-toggle-pump');
-            isPumpActive = !isPumpActive;
-            
-            if (!isPumpActive) { 
-                btn.innerText = "⚡ Inyección Constante [OFF]";
-                btn.classList.remove('active');
-            } else {
-                btn.innerText = "⚡ Inyección Constante [ON]";
-                btn.classList.add('active');
-            }
-        }
-        
-        function toggleHeatLoss() {
-            heatLossEnabled = !heatLossEnabled;
-            const btn = document.getElementById('btn-toggle-heat');
-            
-            if (heatLossEnabled) {
-                btn.innerText = "🔥 Fallas Térmicas (Rnr) [ON]";
-                btn.classList.remove('off');
-            } else {
-                btn.innerText = "🔥 Fallas Térmicas (Rnr) [OFF]";
-                btn.classList.add('off');
-            }
-        }
+    statsTimer += realDt;
+    if (statsTimer >= 0.2) { statsTimer = 0; updateStats(); }
+    requestAnimationFrame(frame);
+}
 
-        function fireSingleStim() {
-            const targetLevel = mAtom.state === 'E2' ? '2' : '1';
-            if(!mAtom.isFailing) microPhotons.push(new Photon(-30, mAtom.levels[targetLevel], 5, 0, '#10b981', 25));
-            macroPhotons.push(new MacroPhoton(-20, 150, 6, '#10b981'));
-        }
-
-        function gameLoop() {
-            if (globalTimeScale < 1.0 && !mAtom.isFailing) {
-                globalTimeScale += (1.0 - globalTimeScale) * 0.05; 
-                if (globalTimeScale > 0.98) {
-                    globalTimeScale = 1.0;
-                    microContainer.classList.remove('slow-mo');
-                }
-            }
-
-            simTimeAccumulator += globalTimeScale;
-            if (simTimeAccumulator >= 60) { 
-                const rTot = eventsRrr + eventsRnr;
-                const eta = rTot > 0 ? ((eventsRrr / rTot) * 100).toFixed(1) : (heatLossEnabled ? 0 : 100);
-                
-                document.getElementById('valRrr').innerText = `${eventsRrr} /s`;
-                document.getElementById('valRnr').innerText = `${eventsRnr} /s`;
-                document.getElementById('valEta').innerText = `${eta} %`;
-                document.getElementById('valEta').style.color = eta > 50 ? '#10b981' : '#f59e0b';
-                if (!heatLossEnabled && eta == 100) document.getElementById('valEta').style.color = '#3b82f6'; // Azul si es perfecto
-                
-                eventsRrr = 0; eventsRnr = 0;
-                simTimeAccumulator = 0;
-            }
-            document.getElementById('valTotalHeat').innerText = totalHeatEvents;
-
-            if (isPumpActive) {
-                pumpTimer += globalTimeScale;
-                if (pumpTimer >= 18) {
-                    pumpTimer = 0;
-                    if (!mAtom.isFailing) {
-                        microPhotons.push(new Photon(-30, mAtom.levels['1'], 6, 0, '#3b82f6', 15));
-                    }
-                    for(let i=0; i<3; i++) { macroPhotons.push(new MacroPhoton(-20, Math.random()*300, 5 + Math.random(), '#3b82f6')); }
-                }
-            }
-
-            // MICRO PANEL
-            microCtx.clearRect(0, 0, microCanvas.width, microCanvas.height); mAtom.update(); mAtom.draw();
-            microPhotons.forEach(p => { p.updateMicro(mAtom); p.draw(microCtx); }); microPhotons = microPhotons.filter(p => p.isActive);
-            microVectors.forEach(v => { v.draw(microCtx); v.fade(); }); microVectors = microVectors.filter(v => v.alpha > 0);
-            microTexts.forEach(t => { t.update(); t.draw(microCtx); }); microTexts = microTexts.filter(t => t.alpha > 0);
-
-            // MACRO PANEL
-            macroCtx.clearRect(0, 0, macroCanvas.width, macroCanvas.height);
-            let counts = { E1: 0, E2: 0, E3: 0 };
-            
-            macroAtoms.forEach(a => {
-                counts[a.state]++;
-                // Este proceso sigue ocurriendo siempre
-                if(a.state === 'E3') { 
-                    a.timer += globalTimeScale; 
-                    if(a.timer > 10) { 
-                        a.state = 'E2'; a.timer = 0; 
-                        totalHeatEvents++;
-                        macroTexts.push(new FloatingText(a.x - 15, a.y - 10, "+ Calor", "#f59e0b")); 
-                    } 
-                }
-                else if(a.state === 'E2') { 
-                    a.timer += globalTimeScale; 
-                    if(a.timer > a.tau) { 
-                        a.state = 'E1'; a.timer = 0; 
-                        
-                        // Si heatLossEnabled es FALSE, la probabilidad de éxito (luz) es del 100%
-                        if (!heatLossEnabled || Math.random() < 0.75) { 
-                            eventsRrr++; 
-                            macroPhotons.push(new MacroPhoton(a.x, a.y, (Math.random()>0.5?1:-1)*4, '#10b981')); 
-                        } 
-                        else { 
-                            eventsRnr++; 
-                            totalHeatEvents++;
-                            macroCtx.beginPath(); macroCtx.arc(a.x, a.y, 14, 0, Math.PI*2); macroCtx.fillStyle = 'rgba(239, 68, 68, 0.5)'; macroCtx.fill(); 
-                            macroTexts.push(new FloatingText(a.x - 15, a.y - 10, "+ Calor", "#ef4444")); 
-                        }
-                    } 
-                }
-                
-                macroCtx.beginPath(); macroCtx.arc(a.x, a.y, a.radius, 0, Math.PI*2);
-                if(a.state === 'E1') macroCtx.fillStyle = '#444';
-                if(a.state === 'E2') { macroCtx.fillStyle = '#10b981'; macroCtx.shadowBlur = 10; macroCtx.shadowColor = '#10b981'; }
-                if(a.state === 'E3') macroCtx.fillStyle = '#3b82f6';
-                macroCtx.fill(); macroCtx.shadowBlur = 0; macroCtx.strokeStyle = '#222'; macroCtx.stroke();
-            });
-
-            document.getElementById('countE1').innerText = `E₁: ${counts.E1}`; document.getElementById('countE2').innerText = `E₂: ${counts.E2}`; document.getElementById('countE3').innerText = `E₃: ${counts.E3}`;
-
-            macroPhotons.forEach(p => {
-                p.update(); p.draw(macroCtx);
-                if(p.active) {
-                    macroAtoms.forEach(a => {
-                        if(Math.hypot(p.x - a.x, p.y - a.y) < a.radius + 5) {
-                            if(p.color === '#3b82f6' && a.state === 'E1') { a.state = 'E3'; a.timer = 0; p.active = false; }
-                            else if (p.color === '#10b981' && a.state === 'E2') { a.state = 'E1'; a.timer = 0; eventsRrr++; macroPhotons.push(new MacroPhoton(a.x, a.y, p.vx, '#10b981')); }
-                            else if (p.color === '#10b981' && a.state === 'E1') { a.state = 'E2'; a.timer = 0; p.active = false; }
-                        }
-                    });
-                }
-            });
-            macroPhotons = macroPhotons.filter(p => p.active);
-            macroTexts.forEach(t => { t.update(); t.draw(macroCtx); }); macroTexts = macroTexts.filter(t => t.alpha > 0);
-            
-            requestAnimationFrame(gameLoop);
-        }
-        gameLoop();
-    </script>
+resetAll();
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
