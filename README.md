@@ -126,6 +126,12 @@ Es una herramienta didáctica, no un modelo cuantitativo de un dispositivo real:
 └── README.md
 ```
 
+## Otros simuladores
+
+- [Euler: síntesis de sinusoides](https://manueldelahoz.github.io/euler-sintesis-de-sinusoides/): una sinusoide real como suma de dos exponenciales complejas conjugadas, con espectro bilateral.
+- [Fórmula de Euler interactiva](https://manueldelahoz.github.io/formula-de-euler-interactiva/): e^{jθ} en el círculo unitario, con sus partes real e imaginaria.
+- [Índice de modulación AM](https://manueldelahoz.github.io/Indice-de-modulacion/): señal AM, detector de envolvente y espectro según el índice de modulación μ.
+
 ## Licencia
 
 Distribuido bajo la licencia MIT. Consulta [`LICENSE`](LICENSE).
